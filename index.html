@@ -129,37 +129,40 @@ header,.page,footer{position:relative;z-index:1}.header{height:70px;display:flex
     for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
     return new TextDecoder("utf-8",{fatal:true}).decode(bytes);
   }
-  function giftUrl(data){
-    const payload=encodeUtf8Base64Url(JSON.stringify(data));
-    return location.origin+basePath+"gift/"+payload;
+  function giftUrl(data) {
+  const payload = encodeUtf8Base64Url(JSON.stringify(data));
+  return location.origin + basePath + "#gift=" + payload;
+}
+
+function route() {
+  const hashMatch = location.hash.match(/^#gift=([^&]+)/);
+  const pathMatch = location.pathname.match(/\/gift\/([^/]+)\/?$/);
+  const encoded = hashMatch ? hashMatch[1] : (pathMatch ? pathMatch[1] : null);
+
+  if (encoded) {
+    try {
+      const data = JSON.parse(decodeUtf8Base64Url(encoded));
+      if (!data || data.v !== 1 || typeof data.m !== "string" || !data.m.trim() || data.m.length > 1500) {
+        throw new Error("Bad payload");
+      }
+      showGift({
+        v: 1,
+        m: data.m,
+        r: typeof data.r === "string" ? data.r.slice(0, 45) : "",
+        s: typeof data.s === "string" ? data.s.slice(0, 45) : "",
+        g: typeof data.g === "string" ? data.g : "🎁",
+        t: themes.includes(data.t) ? data.t : "pink"
+      });
+    } catch (e) {
+      $("homePage").classList.add("hidden");
+      $("siteHeader").classList.remove("hidden");
+      $("giftPage").classList.remove("active");
+      $("errorPage").classList.add("show");
+    }
+  } else {
+    showHome();
   }
-  function showHome(){
-    $("homePage").classList.remove("hidden");$("giftPage").classList.remove("active");$("errorPage").classList.remove("show");$("siteHeader").classList.remove("hidden");
-    document.title="SecretGift — Send a message wrapped in a surprise";
-  }
-  function showGift(data){
-    state.data=data;
-    $("homePage").classList.add("hidden");$("siteHeader").classList.add("hidden");$("errorPage").classList.remove("show");$("giftPage").classList.add("active");
-    $("giftPage").classList.remove(...themes.map(t=>t+"-theme"));$("giftEmoji").textContent="🎁";
-    $("giftTitle").textContent="Someone has something special for you...";
-    $("giftTitle").style.display="block";$("giftSub").classList.add("hidden");
-    $("giftArt").classList.remove("hidden");$("tapOpen").classList.remove("hidden");$("tapOpen").disabled=false;
-    $("revealArea").classList.add("hidden");$("giftEmoji").classList.remove("opening","disappear");
-    $("revealMessage").textContent=data.m;
-    document.title="A SecretGift for you 💌";
-    startAmbient();
-  }
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-  function route(){
-    const match=location.pathname.match(/\/gift\/([^/]+)\/?$/);
-    if(match){
-      try{
-        const data=JSON.parse(decodeUtf8Base64Url(match[1]));
-        if(!data||data.v!==1||typeof data.m!=="string"||!data.m.trim()||data.m.length>1500) throw new Error("Bad payload");
-        showGift({v:1,m:data.m,r:typeof data.r==="string"?data.r.slice(0,45):"",s:typeof data.s==="string"?data.s.slice(0,45):"",g:typeof data.g==="string"?data.g:"🎁",t:themes.includes(data.t)?data.t:"pink"});
-      }catch(e){$("homePage").classList.add("hidden");$("siteHeader").classList.remove("hidden");$("giftPage").classList.remove("active");$("errorPage").classList.add("show");}
-    }else showHome();
-  }
+}
   function openModal(){
     $("createModal").classList.add("show");document.body.style.overflow="hidden";
     $("formPanel").classList.remove("hidden");$("successPanel").classList.add("hidden");
